@@ -151,7 +151,8 @@ async def request_password_reset(payload: ResetRequest, request: Request) -> dic
                 "VALUES (%s, %s, %s)",
                 (user["id"], token_hash, expires),
             )
-            logger.info("Local password reset message for %s: %s", user["username"], token)
+            visible_token = token if settings.debug else f"{token[:4]}..."
+            logger.info("Local password reset message for %s: %s", user["username"], visible_token)
     return {"message": "If the account exists, reset instructions have been sent"}                              #Возврат одинакового ответа, даже если пользователя нет, чтобы не составили список пользователей
 
 

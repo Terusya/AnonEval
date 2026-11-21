@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     pepper_secret: str
     session_ttl_seconds: int = 28800
     reset_ttl_seconds: int = 900
+    debug: bool = False
     cookie_secure: bool = False
     app_internal_secret: str
 

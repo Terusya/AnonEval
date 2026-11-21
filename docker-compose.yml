@@ -62,6 +62,7 @@ services:
       DEMO_STUDENT1_PASSWORD: ${DEMO_STUDENT1_PASSWORD:?Set demo passwords in .env}
       DEMO_STUDENT2_PASSWORD: ${DEMO_STUDENT2_PASSWORD:?Set demo passwords in .env}
       DEMO_STAFF_PASSWORD: ${DEMO_STAFF_PASSWORD:?Set demo passwords in .env}
+      DEBUG: ${DEBUG:-false}
     depends_on:
       postgres:
         condition: service_healthy
