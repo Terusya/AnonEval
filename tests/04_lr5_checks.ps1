@@ -28,7 +28,7 @@ Write-Host "`n[Test 4.2] Revoked session (key deleted from Redis)..." -Foregroun
 $session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
 Invoke-RestMethod -Uri "$base/api/v1/auth/login" -Method Post `
     -ContentType "application/json" `
-    -Body '{"username":"student1","password":"1"}' -WebSession $session | Out-Null
+    -Body '{"username":"student1","password":"Student1Pass2026"}' -WebSession $session | Out-Null
 $cookieVal = ($session.Cookies.GetCookies($base) | Where-Object Name -eq "survey_session").Value
 if (-not $cookieVal) {
     Write-Host "FAIL: Could not extract session cookie" -ForegroundColor Red; $fail++

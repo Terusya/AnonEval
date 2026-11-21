@@ -29,7 +29,7 @@ Write-Host "`n[Test 1.2] Login with correct password (student1)..." -ForegroundC
 # Создаем объект "сессии", чтобы браузер (в нашем случае терминал) сохранил Cookie
 $session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
 try {
-    $loginResponse = Invoke-RestMethod -Uri "$base/api/v1/auth/login" -Method Post -ContentType "application/json" -Body '{"username":"student1","password":"1"}' -WebSession $session
+    $loginResponse = Invoke-RestMethod -Uri "$base/api/v1/auth/login" -Method Post -ContentType "application/json" -Body '{"username":"student1","password":"Student1Pass2026"}' -WebSession $session
     if ($loginResponse.role -eq "student") {
         Write-Host "OK: Login successful, role = student" -ForegroundColor Green
         $ok++

@@ -9,7 +9,7 @@ $fail = 0
 # --- Подготовка: Вход сотрудника ---
 # Создаем сессию и логинимся под staff (пароль "0")
 $staffSession = New-Object Microsoft.PowerShell.Commands.WebRequestSession
-Invoke-RestMethod -Uri "$base/api/v1/auth/login" -Method Post -ContentType "application/json" -Body '{"username":"staff","password":"0"}' -WebSession $staffSession | Out-Null
+Invoke-RestMethod -Uri "$base/api/v1/auth/login" -Method Post -ContentType "application/json" -Body '{"username":"staff","password":"StaffPass2026"}' -WebSession $staffSession | Out-Null
 
 # --- Тест 2.1: Создание опроса ---
 Write-Host "`n[Test 2.1] Staff creates a survey..." -ForegroundColor Yellow
@@ -60,7 +60,7 @@ if ($published.status -eq "active") {
 
 # --- Подготовка: Вход студента ---
 $studentSession = New-Object Microsoft.PowerShell.Commands.WebRequestSession
-Invoke-RestMethod -Uri "$base/api/v1/auth/login" -Method Post -ContentType "application/json" -Body '{"username":"student1","password":"1"}' -WebSession $studentSession | Out-Null
+Invoke-RestMethod -Uri "$base/api/v1/auth/login" -Method Post -ContentType "application/json" -Body '{"username":"student1","password":"Student1Pass2026"}' -WebSession $studentSession | Out-Null
 
 # --- Тест 2.4: Попытка голосования с недопустимой оценкой ---
 Write-Host "`n[Test 2.4] Vote with invalid rating (6)..." -ForegroundColor Yellow

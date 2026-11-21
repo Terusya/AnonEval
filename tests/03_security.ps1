@@ -9,13 +9,13 @@ $fail = 0
 # --- Подготовка: Вход всех ролей ---
 # Нам нужно три независимые сессии, чтобы имитировать разных людей
 $student1Session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
-Invoke-RestMethod -Uri "$base/api/v1/auth/login" -Method Post -ContentType "application/json" -Body '{"username":"student1","password":"1"}' -WebSession $student1Session | Out-Null
+Invoke-RestMethod -Uri "$base/api/v1/auth/login" -Method Post -ContentType "application/json" -Body '{"username":"student1","password":"Student1Pass2026"}' -WebSession $student1Session | Out-Null
 
 $student2Session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
-Invoke-RestMethod -Uri "$base/api/v1/auth/login" -Method Post -ContentType "application/json" -Body '{"username":"student2","password":"2"}' -WebSession $student2Session | Out-Null
+Invoke-RestMethod -Uri "$base/api/v1/auth/login" -Method Post -ContentType "application/json" -Body '{"username":"student2","password":"Student2Pass2026"}' -WebSession $student2Session | Out-Null
 
 $staffSession = New-Object Microsoft.PowerShell.Commands.WebRequestSession
-Invoke-RestMethod -Uri "$base/api/v1/auth/login" -Method Post -ContentType "application/json" -Body '{"username":"staff","password":"0"}' -WebSession $staffSession | Out-Null
+Invoke-RestMethod -Uri "$base/api/v1/auth/login" -Method Post -ContentType "application/json" -Body '{"username":"staff","password":"StaffPass2026"}' -WebSession $staffSession | Out-Null
 
 
 # --- Тест 3.1: BOLA (IDOR) ---
