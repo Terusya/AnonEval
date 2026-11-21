@@ -62,6 +62,17 @@ if ($published.status -eq "active") {
 $studentSession = New-Object Microsoft.PowerShell.Commands.WebRequestSession
 Invoke-RestMethod -Uri "$base/api/v1/auth/login" -Method Post -ContentType "application/json" -Body '{"username":"student1","password":"Student1Pass2026"}' -WebSession $studentSession | Out-Null
 
+# --- Подготовка: сброс счётчика vote-limit в Redis ---
+# Без этого повторные прогоны run_all.ps1 накапливают INCR на vote-limit:{user_id}
+# и тест 2.6 получает 429 вместо 409.
+$vkeys = docker compose exec -T redis redis-cli --scan --pattern "vote-limit:*"
+if ($vkeys) {
+    foreach ($vk in $vkeys) {
+        docker compose exec -T redis redis-cli DEL $vk | Out-Null
+    }
+    Write-Host "  Counter vote-limit reset ($($vkeys.Count) key(s) deleted)" -ForegroundColor DarkGray
+}
+
 # --- Тест 2.4: Попытка голосования с недопустимой оценкой ---
 Write-Host "`n[Test 2.4] Vote with invalid rating (6)..." -ForegroundColor Yellow
 # Оценки должны быть от 2 до 5. Отправляем 6.
