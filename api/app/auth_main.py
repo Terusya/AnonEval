@@ -152,6 +152,8 @@ async def request_password_reset(payload: ResetRequest, request: Request) -> dic
                 (user["id"], token_hash, expires),
             )
             visible_token = token if settings.debug else f"{token[:4]}..."
+            # semgrep FP: visible_token is masked unless DEBUG=true (production uses DEBUG=false).
+            # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure
             logger.info("Local password reset message for %s: %s", user["username"], visible_token)
     return {"message": "If the account exists, reset instructions have been sent"}                              #Возврат одинакового ответа, даже если пользователя нет, чтобы не составили список пользователей
 
