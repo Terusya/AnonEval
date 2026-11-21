@@ -113,7 +113,7 @@ services:
     restart: unless-stopped
 
   gateway:
-    image: nginx:1.27-alpine
+    image: nginx:alpine
     environment:
       APP_INTERNAL_SECRET: ${APP_INTERNAL_SECRET:?Set APP_INTERNAL_SECRET in .env}
       NGINX_ENVSUBST_FILTER: ^APP_INTERNAL_SECRET$
