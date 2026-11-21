@@ -50,7 +50,7 @@ class Identity(BaseModel):
 
 
 class SurveyCreate(BaseModel):
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="forbid")
     subject_id: int = Field(gt=0)
     teacher_id: int = Field(gt=0)
     period_start: date

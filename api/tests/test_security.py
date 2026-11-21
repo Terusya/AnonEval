@@ -34,19 +34,14 @@ def test_response_rejects_identity_and_server_owned_fields() -> None:
         )
 
 
-def test_survey_create_ignores_server_owned_fields() -> None:
-    payload = SurveyCreate.model_validate(
-        {
-            "subject_id": 1,
-            "teacher_id": 2,
-            "period_start": "2026-09-01",
-            "period_end": "2026-12-31",
-            "status": "closed",
-            "created_by": 999,
-            "role": "student",
-        }
-    )
-
-    assert not hasattr(payload, "status")
-    assert not hasattr(payload, "created_by")
-    assert not hasattr(payload, "role")
+def test_survey_create_rejects_server_owned_fields() -> None:
+    with pytest.raises(ValidationError):
+        SurveyCreate.model_validate(
+            {
+                "subject_id": 1,
+                "teacher_id": 2,
+                "period_start": "2026-09-01",
+                "period_end": "2026-12-31",
+                "status": "closed",
+            }
+        )

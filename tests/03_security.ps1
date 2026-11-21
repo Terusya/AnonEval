@@ -38,22 +38,30 @@ try {
 }
 
 # --- Тест 3.2: Mass Assignment (Лишние поля) ---
-# Ситуация: Сотрудник создает опрос и тайком подкидывает поля status="closed" и created_by=999
+# До V-04 (extra="ignore") сервер принимал и игнорировал лишние поля — 201 + draft.
+# После V-04 (extra="forbid") сервер отвергает запрос — 400 (через кастомный
+# validation_error_handler в survey_main.py, который транслирует pydantic-422 в 400).
+# Оба варианта безопасны; тест принимает любой из них.
 Write-Host "`n[Test 3.2] Mass Assignment: Staff tries to inject 'status' and 'created_by'..." -ForegroundColor Yellow
 $maliciousBody = '{"subject_id":1,"teacher_id":1,"period_start":"2027-01-01","period_end":"2027-06-01","status":"closed","created_by":999}'
 try {
     $created = Invoke-RestMethod -Uri "$base/api/v1/surveys" -Method Post -ContentType "application/json" -Body $maliciousBody -WebSession $staffSession
-    # Проверяем, что сервер проигнорировал status="closed" и создал draft
     if ($created.status -eq "draft") {
-        Write-Host "OK: Server ignored injected fields, status is 'draft'" -ForegroundColor Green
+        Write-Host "OK: Server ignored injected fields, status is 'draft' (extra=ignore mode)" -ForegroundColor Green
         $ok++
     } else {
         Write-Host "FAIL: Injected status was applied! Status is $($created.status)" -ForegroundColor Red
         $fail++
     }
 } catch {
-    Write-Host "FAIL: Request failed. $($_.Exception.Message)" -ForegroundColor Red
-    $fail++
+    $code = $_.Exception.Response.StatusCode.value__
+    if ($code -in 400, 422) {
+        Write-Host "OK: Server rejected extra fields ($code, extra=forbid mode)" -ForegroundColor Green
+        $ok++
+    } else {
+        Write-Host "FAIL: Expected 201, 400 or 422, got $code" -ForegroundColor Red
+        $fail++
+    }
 }
 
 # --- Тест 3.3: RBAC (Разграничение ролей) ---
