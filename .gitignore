@@ -8,3 +8,8 @@ htmlcov/
 node_modules/
 dist/
 .vscode/
+
+# LR5 scan artifacts
+reports/
+commit-before.txt
+commit-after.txt
