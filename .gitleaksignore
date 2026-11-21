@@ -1,0 +1,5 @@
+19498d8e75238672678cc5c74f1bccd9393b49ed:gateway/nginx.conf:generic-api-key:62
+6d2df1928d6c2be607af4703d41c6c5dc1fb8152:tests/01_auth.ps1:generic-api-key:32
+6d2df1928d6c2be607af4703d41c6c5dc1fb8152:tests/02_surveys.ps1:generic-api-key:63
+6d2df1928d6c2be607af4703d41c6c5dc1fb8152:tests/03_security.ps1:generic-api-key:12
+6d2df1928d6c2be607af4703d41c6c5dc1fb8152:tests/04_lr5_checks.ps1:generic-api-key:31
