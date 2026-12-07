@@ -415,8 +415,8 @@ def get_results(survey_id: int, user: Identity = Depends(identity)) -> dict[str,
     }
 
 
-@app.post("/api/v1/surveys/{survey_id}/summaries")
-def request_summary(survey_id: int, user: Identity = Depends(identity)) -> None:
+@app.post("/api/v1/surveys/{survey_id}/summaries", status_code=202)
+def request_summary(survey_id: int, user: Identity = Depends(identity)) -> dict[str, str]:
     require_staff(user)
     with get_pool().connection() as connection:
         survey = connection.execute(
@@ -432,4 +432,30 @@ def request_summary(survey_id: int, user: Identity = Depends(identity)) -> None:
         ).fetchone()["total"]
         if response_count < 5:
             raise HTTPException(status_code=409, detail="At least five responses are required")
-    raise HTTPException(status_code=501, detail="Summary generation is temporarily disabled")
+
+        connection.execute(
+            "INSERT INTO survey_event_outbox (survey_id, event_type) "
+            "VALUES (%s, 'summary_requested') "
+            "ON CONFLICT (survey_id, event_type) DO UPDATE "
+            "SET published_at = NULL, created_at = now()",
+            (survey_id,),
+        )
+    return {"status": "generating"}
+
+@app.get("/api/v1/surveys/{survey_id}/summaries")
+def get_summary(survey_id: int, user: Identity = Depends(identity)) -> dict[str, object]:
+    require_staff(user)
+    with get_pool().connection() as connection:
+        row = connection.execute(
+            "SELECT summary_text, model_version, generated_at "
+            "FROM llm_summaries WHERE survey_id = %s",
+            (survey_id,),
+        ).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Summary not generated yet")
+    return {
+        "survey_id": survey_id,
+        "summary_text": row["summary_text"],
+        "model_version": row["model_version"],
+        "generated_at": row["generated_at"].isoformat(),
+    }

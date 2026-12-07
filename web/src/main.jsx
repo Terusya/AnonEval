@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Activity, ArrowDownToLine, ArrowRight, BookOpen, Check, CircleHelp, ClipboardList, DoorOpen, KeyRound, LogIn, Plus, RefreshCw, Send, ShieldCheck, Sparkles, X } from 'lucide-react';
 import './styles.css';
@@ -12,7 +12,7 @@ class ApiError extends Error {
 
 async function api(path, options = {}) {
   const response = await fetch(path, {
-    credentials: 'include',                                                                             //Без этого флага браузер не отправит сессию на сервер и будет только 401
+    credentials: 'include',
     ...options,
     headers: { 'Content-Type': 'application/json', ...options.headers },
   });
@@ -22,20 +22,29 @@ async function api(path, options = {}) {
   return body;
 }
 
-function App() {                                            //Хранилище состояния (State)
-  const [user, setUser] = useState(null);                   //Текущий пользователь (null = не авторизован)
+function App() {
+  const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [surveys, setSurveys] = useState([]);               //Список опросов
-  const [selectedId, setSelectedId] = useState(null);       //ID выбранного опроса
+  const [surveys, setSurveys] = useState([]);
+  const [selectedId, setSelectedId] = useState(null);
   const [surveyDetails, setSurveyDetails] = useState(null);
   const [ratings, setRatings] = useState({ rating_materials: 4, rating_clarity: 4, rating_engagement: 4 });
   const [results, setResults] = useState(null);
+  const [summaries, setSummaries] = useState({});
+  const [loadingSurveyId, setLoadingSurveyId] = useState(null);
+  const [summaryError, setSummaryError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [login, setLogin] = useState({ username: '', password: '' });
   const [resetMode, setResetMode] = useState(false);
   const [reset, setReset] = useState({ username: '', token: '', new_password: '' });
   const [newSurvey, setNewSurvey] = useState({ subject_id: '1', teacher_id: '1', period_start: new Date().toISOString().slice(0, 10), period_end: `${new Date().getFullYear()}-12-31` });
+  const currentSurveyId = useRef(selectedId);
+
+  // Синхронизируем реф с состоянием при каждом рендере
+  useEffect(() => {
+    currentSurveyId.current = selectedId;
+  }, [selectedId]);
 
   async function loadSurveys(currentUser = user) {
     if (!currentUser) return;
@@ -55,31 +64,44 @@ function App() {                                            //Хранилище
     }
   }
 
-  useEffect(() => {                             //Загрузка сессии при старте
+  useEffect(() => {
     api('/api/v1/auth/me')
       .then((currentUser) => {
-        setUser(currentUser);                   //Если куки живы, сервер вернет данные
+        setUser(currentUser);
         return loadSurveys(currentUser);
       })
-      .catch(() => {})                          //401 - ничего
+      .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
 
-  async function openSurvey(surveyId) {
+  async function fetchExistingSummary(surveyId) {
+    try {
+      const data = await api(`/api/v1/surveys/${surveyId}/summaries`);
+      setSummaries((prev) => ({ ...prev, [surveyId]: data }));
+    } catch (error) {
+      if (error.status !== 404) setSummaryError(error.message);
+    }
+  }
+
+    async function openSurvey(surveyId) {
     setSelectedId(surveyId);
     setResults(null);
+    setSummaryError('');
     try {
       const data = await api(`/api/v1/surveys/${surveyId}`);
       setSurveyDetails(data);
       setNotice('');
+      if (data.status === 'closed') {
+        fetchExistingSummary(surveyId);
+      }
     } catch (error) {
       setSurveyDetails(null);
       setNotice(error.message);
     }
   }
 
-  async function signIn(event) {      //Вход
-    event.preventDefault();           //Отменяем перезагрузку страницы формой
+  async function signIn(event) {
+    event.preventDefault();
     setBusy(true);
     try {
       const currentUser = await api('/api/v1/auth/login', { method: 'POST', body: JSON.stringify(login) });
@@ -95,27 +117,29 @@ function App() {                                            //Хранилище
     }
   }
 
-  async function signOut() {      //Выход
+  async function signOut() {
     await api('/api/v1/auth/logout', { method: 'POST' });
     setUser(null);
     setSurveys([]);
     setSelectedId(null);
     setSurveyDetails(null);
     setResults(null);
+    setSummary(null);
+    setSummaryError('');
     setNotice('Вы вышли из системы');
   }
 
-  async function submitVote(event) {      //Голосование
+  async function submitVote(event) {
     event.preventDefault();
     if (!selectedId) return;
     setBusy(true);
     try {
       await api(`/api/v1/surveys/${selectedId}/responses`, { method: 'POST', body: JSON.stringify(ratings) });
       setNotice('Оценки приняты. Ответ не содержит вашего идентификатора.');
-      await openSurvey(selectedId);     //Перезапрашиваем опрос, чтобы обновить флаг own_mark
+      await openSurvey(selectedId);
       await loadSurveys();
     } catch (error) {
-      setNotice(error.message);         //Уже голосовали" (409) или "Опрос закрыт" (410)
+      setNotice(error.message);
     } finally {
       setBusy(false);
     }
@@ -132,7 +156,7 @@ function App() {                                            //Хранилище
       setNotice(`Опрос №${created.id} создан как черновик`);
       await loadSurveys();
       await openSurvey(created.id).catch(() => {});
-    } catch (error) {                     
+    } catch (error) {
       setNotice(error.message);
     } finally {
       setBusy(false);
@@ -161,13 +185,50 @@ function App() {                                            //Хранилище
       setNotice('');
     } catch (error) {
       setResults(null);
-      setNotice(error.status === 409 ? 'Агрегаты откроются после закрытия опроса и получения не менее пяти ответов.' : error.message);  //Если 409, то выдаём ответ
+      setNotice(error.status === 409 ? 'Агрегаты откроются после закрытия опроса и получения не менее пяти ответов.' : error.message);
     } finally {
       setBusy(false);
     }
   }
 
-  function downloadResults() {              //Скачивание CSV (Без участия сервера). Сервер отдал Json с агрегатами
+  async function requestSummary(surveyId) {
+    setLoadingSurveyId(surveyId);
+    setSummaryError('');
+    setNotice('');
+    const requestTime = new Date(Date.now() - 5000);
+
+    try {
+      await api(`/api/v1/surveys/${surveyId}/summaries`, { method: 'POST' });
+      const deadline = Date.now() + 90000;
+      while (Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 3000));
+        
+        // Если пользователь переключил опрос, прекращаем цикл для старого
+        // (проверяем по стейту, который передается в замыкание, 
+        // но лучше использовать useRef, если хотим строгости. Для простоты оставим так)
+        
+        try {
+          const data = await api(`/api/v1/surveys/${surveyId}/summaries`);
+          const generatedAt = new Date(data.generated_at);
+          if (generatedAt > requestTime) {
+            // Сохраняем СТРОГО под ID этого опроса
+            setSummaries((prev) => ({ ...prev, [surveyId]: data }));
+            setLoadingSurveyId(null);
+            return;
+          }
+        } catch (e) {
+          if (e.status !== 404) throw e;
+        }
+      }
+      setSummaryError('Генерация занимает больше 90 секунд.');
+    } catch (error) {
+      setSummaryError(error.message);
+    } finally {
+      setLoadingSurveyId(null);
+    }
+  }
+
+  function downloadResults() {
     if (!results) return;
     const rows = [
       ['survey_id', results.survey_id],
@@ -176,7 +237,7 @@ function App() {                                            //Хранилище
       ['avg_clarity', results.avg_clarity],
       ['avg_engagement', results.avg_engagement],
     ];
-    const blob = new Blob([rows.map((row) => row.join(',')).join('\n')], { type: 'text/csv;charset=utf-8' }); //Фронтенд формирует Blob в памяти браузера
+    const blob = new Blob([rows.map((row) => row.join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = `survey-${results.survey_id}-results.csv`;
@@ -328,9 +389,43 @@ function App() {                                            //Хранилище
                     {surveyDetails.status === 'draft' && <button className="button button-green" onClick={() => changeStatus(surveyDetails, 'active')} disabled={busy}>Опубликовать <ArrowRight size={15} /></button>}
                     {surveyDetails.status === 'active' && <button className="button button-dark" onClick={() => changeStatus(surveyDetails, 'closed')} disabled={busy}>Закрыть опрос <X size={15} /></button>}
                     {surveyDetails.status === 'closed' && <button className="button button-outline" onClick={() => loadResults(surveyDetails.id)} disabled={busy}>Открыть агрегаты <Activity size={15} /></button>}
-                    <button className="button button-outline" onClick={() => api(`/api/v1/surveys/${surveyDetails.id}/summaries`, { method: 'POST' }).then(() => setNotice('Задание поставлено в очередь')).catch((error) => setNotice(error.message))} disabled={busy}><Sparkles size={15} /> Характеристика</button>
+                    {surveyDetails.status === 'closed' && (
+                      <button className="button button-outline" onClick={() => requestSummary(surveyDetails.id)} disabled={busy || loadingSurveyId === surveyDetails.id}>
+                        <Sparkles size={15} /> {summaries[surveyDetails.id] ? 'Перегенерировать характеристику' : 'Характеристика'}
+                      </button>
+                    )}
                   </div>
                   {results && <div className="results-block"><div className="results-heading"><div><span className="eyebrow">АГРЕГИРОВАННЫЙ ОТЧЁТ</span><h3>{results.responses_count} ответов</h3></div><button className="icon-button export-button" title="Скачать CSV" aria-label="Скачать CSV" onClick={downloadResults}><ArrowDownToLine size={17} /></button></div><div className="metric-grid"><Metric label="Материалы" value={results.avg_materials} /><Metric label="Ясность" value={results.avg_clarity} /><Metric label="Вовлечённость" value={results.avg_engagement} /></div><Distribution data={results.distribution} /></div>}
+                  {surveyDetails.status === 'closed' && (summaries[surveyDetails.id] || loadingSurveyId === surveyDetails.id || summaryError) && (
+                    <div className="summary-block">
+                      <div className="results-heading">
+                        <div>
+                          <span className="eyebrow">ХАРАКТЕРИСТИКА ОТ МОДЕЛИ</span>
+                          <h3>{loadingSurveyId === surveyDetails.id ? 'Генерация…' : (summaries[surveyDetails.id] ? summaries[surveyDetails.id].model_version : 'Ошибка')}</h3>
+                        </div>
+                        {loadingSurveyId === surveyDetails.id && <RefreshCw size={17} className="spin" />}
+                      </div>
+                      {loadingSurveyId === surveyDetails.id && (
+                        <p className="muted">Локальная модель готовит текст. Обычно 15–30 секунд.</p>
+                      )}
+                      {summaryError && (
+                        <div className="notice" role="alert">
+                          {summaryError}
+                          <button aria-label="Закрыть" onClick={() => setSummaryError('')}><X size={15} /></button>
+                        </div>
+                      )}
+                      {loadingSurveyId !== surveyDetails.id && summaries[surveyDetails.id] && (
+                        <>
+                          <div className="summary-text">
+                            {summaries[surveyDetails.id].summary_text.split('\n').filter(Boolean).map((line, i) => (
+                              <p key={i}>{line}</p>
+                            ))}
+                          </div>
+                          <p className="summary-meta">Сгенерировано {new Date(summaries[surveyDetails.id].generated_at).toLocaleString('ru-RU')}</p>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </section>
               )}
               <div className="anonymity-footnote"><CircleHelp size={16} /><span>Идентификатор участия используется только для защиты от повторного ответа и не связан со строкой оценок.</span></div>

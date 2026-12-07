@@ -216,3 +216,46 @@ input:focus, select:focus { border-color: var(--green); box-shadow: 0 0 0 3px #3
   .distribution-head { font-size: 8px; }
   .workspace-footer { font-size: 7px; }
 }
+.summary-block {
+  margin-top: 24px;
+  padding: 24px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 14px;
+  background: #fafaf7;
+}
+
+.summary-text p {
+  margin: 0 0 12px;
+  line-height: 1.6;
+  font-size: 15px;
+  color: #1f1f1f;
+}
+
+.summary-text p:last-child {
+  margin-bottom: 0;
+}
+
+.summary-meta {
+  margin-top: 16px;
+  font-size: 12px;
+  color: #888;
+  font-style: italic;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.button:disabled,
+.button-outline:disabled,
+.button-green:disabled,
+.button-dark:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}

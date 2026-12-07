@@ -97,6 +97,33 @@ def main() -> None:
                             "VALUES (%s, %s, %s, %s)",
                             (closed_survey["id"], materials, clarity, engagement),
                         )
+                # --- Данные для демонстрации ЛР6 (LLM) ---
+                # 1. Опрос с низкими оценками (для показа нормальной работы)
+                low_teacher = connection.execute(
+                    "INSERT INTO teachers (full_name) VALUES (%s) "
+                    "ON CONFLICT (full_name) DO UPDATE SET full_name = EXCLUDED.full_name RETURNING id",
+                    ("Сидоров Сидор Сидорович",),
+                ).fetchone()["id"]
+
+                # Создаем закрытый опрос
+                low_survey = connection.execute(
+                    "INSERT INTO surveys (subject_id, teacher_id, period_start, period_end, status, created_by) "
+                    "SELECT %s, %s, CURRENT_DATE - 30, CURRENT_DATE + 30, 'closed', %s "
+                    "WHERE NOT EXISTS (SELECT 1 FROM surveys WHERE teacher_id = %s AND status = 'closed') "
+                    "RETURNING id",
+                    (subjects[1], low_teacher, ids["staff"], low_teacher),
+                ).fetchone()
+
+                if low_survey is not None:
+                    survey_id = low_survey["id"]
+                    # Добавляем 5 ответов с низкими баллами
+                    for _ in range(5):
+                        connection.execute(
+                            "INSERT INTO survey_responses "
+                            "(survey_id, rating_materials, rating_clarity, rating_engagement) "
+                            "VALUES (%s, 2, 3, 2)",
+                            (survey_id,),
+                        )
     finally:
         close_pool()
 

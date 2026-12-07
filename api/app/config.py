@@ -22,6 +22,12 @@ class Settings(BaseSettings):
     debug: bool = False
     cookie_secure: bool = False
     app_internal_secret: str
+    # Ollama integration
+    ollama_url: str = "http://host.docker.internal:11434"
+    ollama_model: str = "qwen2.5:3b"
+    ollama_temperature: float = 0.3
+    ollama_num_predict: int = 300
+    ollama_timeout: float = 120.0
 
     @property
     def database_url(self) -> str:
