@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Activity, ArrowDownToLine, ArrowRight, BookOpen, Check, CircleHelp, ClipboardList, DoorOpen, KeyRound, LogIn, Plus, RefreshCw, Send, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { secureRequest } from './secure-channel';
 import './styles.css';
 
 class ApiError extends Error {
@@ -11,14 +12,16 @@ class ApiError extends Error {
 }
 
 async function api(path, options = {}) {
-  const response = await fetch(path, {
-    credentials: 'include',                                                                             //Без этого флага браузер не отправит сессию на сервер и будет только 401
-    ...options,
+  const response = await secureRequest(path, {
+    method: options.method || 'GET',
+    body: options.body,
     headers: { 'Content-Type': 'application/json', ...options.headers },
   });
-  const text = await response.text();
+  const text = response.text;
   const body = text ? JSON.parse(text) : null;
-  if (!response.ok) throw new ApiError(response.status, body?.detail || 'Не удалось выполнить запрос');
+  if (response.status < 200 || response.status >= 300) {
+    throw new ApiError(response.status, body?.detail || 'Не удалось выполнить запрос');
+  }
   return body;
 }
 
@@ -224,7 +227,7 @@ function App() {                                            //Хранилище
             <h1>Хорошее<br />преподавание<br /><em>видно в цифрах.</em></h1>
             <p className="intro-note">Три оценки. Ни одного свободного комментария. Ответы отделены от учётных записей.</p>
           </div>
-          <div className="intro-footer"><ShieldCheck size={16} /> Сессия хранится в защищённой cookie</div>
+          <div className="intro-footer"><ShieldCheck size={16} /> Сессионные данные передаются по защищённому каналу</div>
         </section>
         <section className="auth-panel">
           <div className="auth-form-wrap">

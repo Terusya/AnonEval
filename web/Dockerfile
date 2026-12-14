@@ -1,5 +1,7 @@
 FROM node:22-alpine AS build
 WORKDIR /app
+ARG VITE_CHANNEL_SERVER_PUBLIC_KEY
+ENV VITE_CHANNEL_SERVER_PUBLIC_KEY=$VITE_CHANNEL_SERVER_PUBLIC_KEY
 COPY package.json ./
 RUN npm install --no-audit --no-fund
 COPY index.html vite.config.js ./
