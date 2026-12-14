@@ -96,6 +96,19 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  secure-transport:
+    build: ./api
+    command: ["uvicorn", "app.transport_main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      <<: *app_environment
+      CHANNEL_SIGNING_PRIVATE_KEY: ${CHANNEL_SIGNING_PRIVATE_KEY:?Generate channel signing keys and set them in .env}
+    depends_on:
+      auth-service:
+        condition: service_started
+      survey-service:
+        condition: service_started
+    restart: unless-stopped
+
   llm-worker:
     build: ./api
     command: ["python", "-m", "app.worker_main"]
@@ -112,24 +125,23 @@ services:
     restart: unless-stopped
 
   web:
-    build: ./web
+    build:
+      context: ./web
+      args:
+        VITE_CHANNEL_SERVER_PUBLIC_KEY: ${CHANNEL_SERVER_PUBLIC_KEY:?Generate channel signing keys and set them in .env}
     expose:
       - "80"  
     restart: unless-stopped
 
   gateway:
     image: nginx:alpine
-    environment:
-      APP_INTERNAL_SECRET: ${APP_INTERNAL_SECRET:?Set APP_INTERNAL_SECRET in .env}
-      NGINX_ENVSUBST_FILTER: ^APP_INTERNAL_SECRET$
     ports:
       - "127.0.0.1:${WEB_PORT:-8080}:80"
     volumes:
       - ./gateway/nginx.conf:/etc/nginx/templates/default.conf.template:ro
     depends_on:
       - web
-      - auth-service
-      - survey-service
+      - secure-transport
     restart: unless-stopped
 
 volumes:
